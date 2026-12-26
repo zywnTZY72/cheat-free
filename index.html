@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090909"><title>ALL CH3AT FREE — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--line:#ffffff20;--muted:#aaa}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#343434 0,transparent 38%),radial-gradient(ellipse at 100% 75%,#222 0,transparent 35%),#080808;color:#f7f7f7;font-family:Inter,Arial,sans-serif;padding:24px}
+.wrap{max-width:900px;margin:auto}.glass{background:linear-gradient(135deg,#ffffff13,#ffffff06);border:1px solid var(--line);box-shadow:0 20px 70px #0008,inset 0 1px #ffffff16;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-radius:24px}
+header{text-align:center;padding:38px 12px 28px}h1{font-size:clamp(28px,6vw,46px);letter-spacing:2px;margin:0;font-weight:800}header p,.muted{color:var(--muted)}header p{margin:10px 0 0}.panel{padding:24px;margin:0 0 20px}h2{font-size:16px;margin:0 0 18px;letter-spacing:.5px}.field{margin:12px 0}label{display:block;font-size:12px;color:#bbb;margin:0 0 7px}input{width:100%;padding:14px 15px;border:1px solid var(--line);border-radius:13px;background:#05050570;color:white;outline:none;font:inherit}input:focus{border-color:#aaa}input[type=file]{padding:11px}button{border:1px solid #ffffff35;background:linear-gradient(135deg,#f4f4f4,#aaa);color:#111;font-weight:800;padding:13px 18px;border-radius:13px;cursor:pointer;transition:.2s;font:inherit}button:hover{transform:translateY(-2px);filter:brightness(1.08)}button.secondary{background:#ffffff0c;color:white;border-color:var(--line)}button.danger{background:#ffffff0c;color:#ffb5b5;border-color:#8b454555}.actions{display:flex;gap:10px;flex-wrap:wrap}.actions button{flex:1}.hidden{display:none!important}.status{font-size:13px;color:#ccc;min-height:20px;margin-top:12px}.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}.item{padding:14px;border-radius:18px;border:1px solid var(--line);background:#ffffff08}.item img{width:100%;height:135px;object-fit:cover;border-radius:13px;background:#222}.item h3{font-size:14px;overflow-wrap:anywhere}.item .actions button{font-size:12px;padding:10px}.preview{width:76px;height:76px;object-fit:cover;border-radius:16px;display:none;margin-top:10px;border:1px solid var(--line)}.note{font-size:12px;line-height:1.6;color:#999}a{color:#ddd}footer{text-align:center;color:#777;font-size:12px;padding:28px}
+@media(max-width:560px){body{padding:14px}.panel{padding:18px}header{padding-top:26px}}
+</style></head><body><main class="wrap">
+<header><h1>ALL CH3AT FREE</h1><p>ADMIN CONTROL PANEL · LIQUID GLASS</p></header>
+<section id="loginPanel" class="glass panel">
+<h2>ADMIN LOGIN</h2><div class="field"><label>EMAIL ADMIN</label><input id="email" type="email" autocomplete="username" placeholder="admin@email.com"></div>
+<div class="field"><label>PASSWORD</label><input id="password" type="password" autocomplete="current-password" placeholder="Password"></div>
+<button id="loginBtn">MASUK</button><div id="loginStatus" class="status" aria-live="polite"></div>
+<p class="note">Akun admin dibuat melalui Supabase Authentication. Pendaftaran publik tidak diperlukan.</p>
+</section>
+<section id="appPanel" class="hidden">
+<div class="glass panel">
+<div class="topline"><h2 id="formTitle">UPLOAD CHEAT</h2><button id="logoutBtn" class="secondary">LOGOUT</button></div>
+<form id="cheatForm">
+<input id="editId" type="hidden">
+<div class="field"><label>NAMA CHEAT</label><input id="name" maxlength="70" required placeholder="Contoh: Cheat Example"></div>
+<div class="field"><label>GAMBAR IKON</label><input id="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><img id="preview" class="preview" alt="Preview ikon"><div class="note">PNG, JPG, WEBP, atau GIF · Maksimal 3 MB. Saat edit, gambar lama tetap digunakan jika tidak memilih gambar baru.</div></div>
+<div class="field"><label>CHEAT LINK (HTTPS)</label><input id="cheatUrl" type="url" required placeholder="https://..."></div>
+<div class="field"><label>GETKEY FREE LINK (HTTPS)</label><input id="getkeyUrl" type="url" required placeholder="https://..."></div>
+<div class="actions"><button id="saveBtn" type="submit">PUBLISH CHEAT</button><button id="cancelBtn" type="button" class="secondary hidden">BATAL EDIT</button></div>
+<div id="formStatus" class="status" aria-live="polite"></div></form>
+</div>
+<div class="glass panel"><div class="topline"><h2>POSTINGAN TERBIT</h2><span id="count" class="muted"></span></div><div id="items" class="list"></div><div id="listStatus" class="status"></div></div>
+</section><footer>ALL CH3AT FREE © 2026</footer></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let db, rows=[];
+const say=(id,msg)=>$(id).textContent=msg;
+function validHttps(value){try{const u=new URL(value);return u.protocol==="https:";}catch{return false;}}
+function safeImage(file){return file && ["image/png","image/jpeg","image/webp","image/gif"].includes(file.type) && file.size<=3*1024*1024;}
+function resetForm(){ $("cheatForm").reset();$("editId").value="";$("preview").style.display="none";$("preview").src="";$("formTitle").textContent="UPLOAD CHEAT";$("saveBtn").textContent="PUBLISH CHEAT";$("cancelBtn").classList.add("hidden");}
+function render(){
+ $("count").textContent=rows.length+" item";
+ $("items").replaceChildren();
+ rows.forEach(row=>{
+  const card=document.createElement("article");card.className="item";
+  const img=document.createElement("img");img.src=row.image_url;img.alt=row.name;
+  const title=document.createElement("h3");title.textContent=row.name;
+  const edit=document.createElement("button");edit.className="secondary";edit.textContent="EDIT";edit.onclick=()=>editRow(row);
+  const del=document.createElement("button");del.className="danger";del.textContent="HAPUS";del.onclick=()=>deleteRow(row);
+  const actions=document.createElement("div");actions.className="actions";actions.append(edit,del);
+  card.append(img,title,actions);$("items").append(card);
+ });
+}
+async function loadRows(){
+ say("listStatus","Memuat data...");
+ const {data,error}=await db.from("cheats").select("*").order("created_at",{ascending:false});
+ if(error){say("listStatus","Gagal memuat: "+error.message);return;}
+ rows=data||[];render();say("listStatus",rows.length?"":"Belum ada postingan.");
+}
+$("image").addEventListener("change",()=>{
+ const f=$("image").files[0];if(!f)return;
+ if(!safeImage(f)){say("formStatus","Format gambar tidak didukung atau ukuran melebihi 3 MB.");$("image").value="";return;}
+ $("preview").src=URL.createObjectURL(f);$("preview").style.display="block";
+});
+$("loginBtn").onclick=async()=>{
+ say("loginStatus","Memeriksa akun...");
+ const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+ if(error){say("loginStatus","Login gagal: "+error.message);return;}
+ await showApp();
+};
+$("logoutBtn").onclick=async()=>{await db.auth.signOut();$("appPanel").classList.add("hidden");$("loginPanel").classList.remove("hidden");};
+async function showApp(){
+ $("loginPanel").classList.add("hidden");$("appPanel").classList.remove("hidden");await loadRows();
+}
+$("cheatForm").onsubmit=async e=>{
+ e.preventDefault();say("formStatus","Menyimpan...");
+ const id=$("editId").value,name=$("name").value.trim(),cheat_url=$("cheatUrl").value.trim(),getkey_url=$("getkeyUrl").value.trim(),file=$("image").files[0];
+ if(!validHttps(cheat_url)||!validHttps(getkey_url)){say("formStatus","Masukkan URL HTTPS yang valid.");return;}
+ if(file&&!safeImage(file)){say("formStatus","Gambar harus PNG/JPG/WEBP/GIF dan maksimal 3 MB.");return;}
+ let image_path=null,image_url=null;
+ if(file){
+  const ext=file.type==="image/jpeg"?"jpg":file.type.split("/")[1];
+  image_path=crypto.randomUUID()+"."+ext;
+  const {error:upErr}=await db.storage.from("cheat-icons").upload(image_path,file,{upsert:false,contentType:file.type});
+  if(upErr){say("formStatus","Upload gambar gagal: "+upErr.message);return;}
+  image_url=db.storage.from("cheat-icons").getPublicUrl(image_path).data.publicUrl;
+ }
+ let result;
+ if(id){
+  const current=rows.find(x=>x.id===id);
+  const patch={name,cheat_url,getkey_url};
+  if(file){patch.image_path=image_path;patch.image_url=image_url;}
+  result=await db.from("cheats").update(patch).eq("id",id);
+  if(!result.error&&file&&current?.image_path)await db.storage.from("cheat-icons").remove([current.image_path]);
+ }else{
+  if(!file){say("formStatus","Pilih gambar ikon terlebih dahulu.");return;}
+  result=await db.from("cheats").insert({name,cheat_url,getkey_url,image_path,image_url});
+ }
+ if(result.error){if(image_path)await db.storage.from("cheat-icons").remove([image_path]);say("formStatus","Gagal menyimpan: "+result.error.message);return;}
+ resetForm();say("formStatus","Berhasil disimpan.");await loadRows();
+};
+function editRow(row){
+ $("editId").value=row.id;$("name").value=row.name;$("cheatUrl").value=row.cheat_url;$("getkeyUrl").value=row.getkey_url;
+ $("preview").src=row.image_url;$("preview").style.display="block";$("formTitle").textContent="EDIT CHEAT";$("saveBtn").textContent="SIMPAN PERUBAHAN";$("cancelBtn").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});
+}
+$("cancelBtn").onclick=resetForm;
+async function deleteRow(row){
+ if(!confirm('Hapus "'+row.name+'"?'))return;
+ const {error}=await db.from("cheats").delete().eq("id",row.id);
+ if(error){say("listStatus","Gagal menghapus: "+error.message);return;}
+ if(row.image_path)await db.storage.from("cheat-icons").remove([row.image_path]);
+ await loadRows();
+}
+(async()=>{
+ if(!window.SUPABASE_URL||!window.SUPABASE_ANON_KEY||window.SUPABASE_URL.includes("YOUR-PROJECT")){say("loginStatus","Isi SUPABASE_URL dan SUPABASE_ANON_KEY di config.js terlebih dahulu.");$("loginBtn").disabled=true;return;}
+ db=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY);
+ const {data:{session}}=await db.auth.getSession();if(session)await showApp();
+})();
+</script></body></html>
